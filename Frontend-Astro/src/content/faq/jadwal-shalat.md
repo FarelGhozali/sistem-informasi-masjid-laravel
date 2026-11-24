@@ -1,5 +1,5 @@
 ---
 question: "Di mana saya bisa melihat jadwal shalat?"
-answer: "Jadwal shalat tersedia di halaman Jadwal Shalat dan juga di halaman utama di bawah section lokasi."
+answer: "Jadwal shalat hari ini tersedia di halaman utama, di bawah bagian lokasi. Waktunya diambil langsung dari API MyQuran untuk Jakarta."
 order: 10
 ---

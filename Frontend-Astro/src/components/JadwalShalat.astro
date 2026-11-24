@@ -1,0 +1,192 @@
+---
+/**
+ * JadwalShalat — jadwal shalat harian di beranda, tepat di bawah lokasi.
+ * Waktunya diminta dari API publik MyQuran di browser, jadi pengunjung selalu
+ * melihat jadwal hari ini, bukan waktu yang dibekukan saat situs dibangun.
+ */
+import Container from "@studio/core/components/Container.astro";
+import SectionHeading from "@studio/core/components/SectionHeading.astro";
+import { t } from "../lib/site";
+---
+
+<section class="jadwal-shalat" id="jadwal-shalat">
+  <Container>
+    <SectionHeading
+      eyebrow={t("jadwal.eyebrow")}
+      title={t("jadwal.title")}
+      subtitle={t("jadwal.subtitle")}
+    />
+
+    <p class="jadwal-shalat__status" id="jadwal-shalat-status">{t("jadwal.loading")}</p>
+
+    <div class="jadwal-shalat__meta" id="jadwal-shalat-meta"></div>
+
+    <ul class="jadwal-shalat__list" id="jadwal-shalat-list"></ul>
+
+    <p class="jadwal-shalat__note" id="jadwal-shalat-note"></p>
+    <p class="jadwal-shalat__retry-wrap">
+      <button class="jadwal-shalat__retry" type="button" id="jadwal-shalat-retry" hidden>
+        {t("jadwal.retry")}
+      </button>
+    </p>
+    <noscript>
+      <p class="jadwal-shalat__status">{t("jadwal.noscript")}</p>
+    </noscript>
+  </Container>
+</section>
+
+<script>
+  import { getJadwalShalat } from "../lib/sholat";
+  import { t } from "../lib/site";
+
+  const statusHost = document.getElementById("jadwal-shalat-status");
+  const metaHost = document.getElementById("jadwal-shalat-meta");
+  const listHost = document.getElementById("jadwal-shalat-list");
+  const noteHost = document.getElementById("jadwal-shalat-note");
+  const retryButton = document.getElementById("jadwal-shalat-retry") as HTMLButtonElement | null;
+
+  function element(tag: string, className?: string, text?: string): HTMLElement {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function prayer(label: string, time: string): HTMLLIElement {
+    const item = element("li", "jadwal-shalat__item") as HTMLLIElement;
+    item.append(
+      element("span", "jadwal-shalat__name", label),
+      element("span", "jadwal-shalat__time", time)
+    );
+    return item;
+  }
+
+  async function muatJadwal(): Promise<void> {
+    if (!statusHost || !metaHost || !listHost || !noteHost) return;
+    if (retryButton) retryButton.hidden = true;
+    statusHost.textContent = t("jadwal.loading");
+    listHost.replaceChildren();
+    metaHost.replaceChildren();
+    noteHost.replaceChildren();
+
+    try {
+      const jadwal = await getJadwalShalat();
+      listHost.replaceChildren(
+        prayer(t("jadwal.prayers.subuh"), jadwal.subuh),
+        prayer(t("jadwal.prayers.dzuhur"), jadwal.dzuhur),
+        prayer(t("jadwal.prayers.ashar"), jadwal.ashar),
+        prayer(t("jadwal.prayers.maghrib"), jadwal.maghrib),
+        prayer(t("jadwal.prayers.isya"), jadwal.isya)
+      );
+      metaHost.replaceChildren(
+        element(
+          "span",
+          "jadwal-shalat__place",
+          [jadwal.lokasi, jadwal.daerah].filter(Boolean).join(" · ")
+        ),
+        element("span", "jadwal-shalat__date", jadwal.tanggal)
+      );
+      noteHost.textContent = [
+        `${t("jadwal.prayers.imsak")} ${jadwal.imsak}`,
+        `${t("jadwal.prayers.terbit")} ${jadwal.terbit}`,
+        `${t("jadwal.prayers.dhuha")} ${jadwal.dhuha}`,
+      ].join(` · `) + ` ${t("jadwal.wib")} · ${t("jadwal.source")}`;
+      statusHost.textContent = "";
+    } catch {
+      statusHost.textContent = t("jadwal.error");
+      if (retryButton) retryButton.hidden = false;
+    }
+  }
+
+  retryButton?.addEventListener("click", muatJadwal);
+  muatJadwal();
+</script>
+
+<style is:global>
+  /* Global, not scoped: the rows are built by the script above. */
+  .jadwal-shalat {
+    padding-block: var(--ts-section-y);
+    scroll-margin-top: calc(var(--ts-c-nav-height, 64px) + var(--ts-space-16));
+  }
+  .jadwal-shalat__meta {
+    margin-top: var(--ts-space-10);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ts-space-2) var(--ts-space-6);
+  }
+  .jadwal-shalat__place,
+  .jadwal-shalat__date,
+  .jadwal-shalat__status {
+    margin: 0;
+    font-size: var(--ts-text-sm);
+    color: var(--ts-text-muted);
+  }
+  .jadwal-shalat__date {
+    font-variant-numeric: tabular-nums;
+  }
+  .jadwal-shalat__list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ts-space-4);
+    margin: var(--ts-space-6) 0 0;
+    padding: 0;
+  }
+  @media (min-width: 768px) {
+    .jadwal-shalat__list {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  .jadwal-shalat__item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ts-space-2);
+    padding: var(--ts-space-5);
+    border: 1px solid var(--ts-border);
+    border-radius: var(--ts-radius-lg);
+    background: var(--ts-c-card-bg);
+  }
+  .jadwal-shalat__name {
+    font-size: var(--larkin-label-size);
+    font-weight: var(--ts-weight-medium);
+    letter-spacing: var(--larkin-label-tracking);
+    text-transform: uppercase;
+    color: var(--ts-text-subtle);
+  }
+  .jadwal-shalat__time {
+    font-family: var(--ts-font-display);
+    font-size: var(--ts-text-display);
+    font-weight: var(--ts-weight-semibold);
+    line-height: var(--ts-leading-snug);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ts-text);
+  }
+  .jadwal-shalat__note {
+    margin: var(--ts-space-6) 0 0;
+    font-size: var(--ts-text-sm);
+    color: var(--ts-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .jadwal-shalat__retry-wrap {
+    margin: var(--ts-space-4) 0 0;
+  }
+  .jadwal-shalat__retry {
+    font: inherit;
+    font-size: var(--ts-text-sm);
+    color: var(--ts-text);
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  .jadwal-shalat__retry[hidden] {
+    display: none;
+  }
+  .jadwal-shalat__retry:focus-visible {
+    outline: none;
+    box-shadow: var(--ts-focus-ring);
+  }
+</style>

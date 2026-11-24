@@ -37,7 +37,12 @@ export const GET: APIRoute = async ({ site }) => {
      regular pengajian?" or "can I bring a laptop?" answers from this file or
      not at all; a one-line pointer to /jadwal/ is the same as no answer. Both
      blocks read the collections, so they cannot fall behind the site. */
-  const menuBlocks = availableByCategory(await getCollection("menu"))
+  /* Waktu shalat tidak dibekukan di sini: jadwal diambil dari API MyQuran di
+     browser, jadi entri `shalat` statis tidak dipublikasikan sebagai fakta. */
+  const menuEntries = (await getCollection("menu")).filter(
+    (entry) => entry.data.category !== "shalat"
+  );
+  const menuBlocks = availableByCategory(menuEntries)
     .map(
       (group) => `### ${t(`menu.categories.${group.category}`)}
 
@@ -90,6 +95,7 @@ ${faqBlocks}
 ## Pages
 
 - [Home](${base}/): ${t("site.tagline")}
+- [Jadwal Shalat](${base}/#jadwal-shalat): ${t("jadwal.subtitle")}
 - [Jadwal](${base}/jadwal/): ${t("kegiatan.pageSubtitle")}
 - [Keuangan](${base}/keuangan/): ${t("keuangan.pageSubtitle")}
 - [About](${base}/about/): ${t("about.title")}

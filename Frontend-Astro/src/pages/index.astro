@@ -12,6 +12,7 @@ import Container from "@studio/core/components/Container.astro";
 import Button from "@studio/core/components/Button.astro";
 import SectionHeading from "@studio/core/components/SectionHeading.astro";
 import LocationCard from "../components/LocationCard.astro";
+import JadwalShalat from "../components/JadwalShalat.astro";
 import OpenStatus from "../components/OpenStatus.astro";
 import WorkspaceInfo from "../components/WorkspaceInfo.astro";
 import GalleryStrip from "../components/GalleryStrip.astro";
@@ -116,7 +117,7 @@ const schema = [
                 </Button>
               )
             }
-            <a class="hero__link" href="/jadwal/">{t("hero.secondaryCta")}</a>
+            <a class="hero__link" href="/#jadwal-shalat">{t("hero.secondaryCta")}</a>
           </div>
         </div>
       </div>
@@ -160,6 +161,8 @@ const schema = [
       )
     }
   </section>
+
+  <JadwalShalat />
 
   {/* Kegiatan mendatang — the agenda the takmir keeps in the panel, read
       from the API in the browser the same way /jadwal/ reads it. The
