@@ -14,8 +14,8 @@ services:
       dockerfile: docker/production/app/Dockerfile
     environment:
       APP_NAME: "Sistem Informasi Masjid"
-      APP_ENV: ${APP_ENV:-production}
-      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_ENV: production
+      APP_DEBUG: "false"
       APP_KEY: ${APP_KEY:-}
       APP_URL: ${SITE_URL:-http://localhost:8080}
       APP_LOCALE: id

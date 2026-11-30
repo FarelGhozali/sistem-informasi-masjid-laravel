@@ -7,8 +7,11 @@ cd /var/www/html
 # migrating so a fresh volume is usable without any manual setup.
 if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
   DB_FILE="${DB_DATABASE:-database/database.sqlite}"
-  mkdir -p "$(dirname "$DB_FILE")"
-  touch "$DB_FILE"
+  DB_DIR="$(dirname "$DB_FILE")"
+  if ! mkdir -p "$DB_DIR" || ! touch "$DB_FILE"; then
+    echo "entrypoint: cannot create SQLite database at $DB_FILE" >&2
+    exit 1
+  fi
 fi
 
 # A generated key must survive restarts: it is written into the storage volume
