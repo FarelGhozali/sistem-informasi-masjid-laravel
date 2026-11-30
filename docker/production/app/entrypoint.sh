@@ -3,6 +3,14 @@ set -e
 
 cd /var/www/html
 
+# SQLite lives in the same persistent volume as storage. Create the file before
+# migrating so a fresh volume is usable without any manual setup.
+if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
+  DB_FILE="${DB_DATABASE:-database/database.sqlite}"
+  mkdir -p "$(dirname "$DB_FILE")"
+  touch "$DB_FILE"
+fi
+
 # A generated key must survive restarts: it is written into the storage volume
 # and reused, otherwise every restart would invalidate sessions and encrypted
 # values. An APP_KEY passed in through the environment always wins.
@@ -33,21 +41,18 @@ if [ -z "$migrated" ]; then
   exit 1
 fi
 
-# Demo numbers for the mosque's review; skipped as soon as the ledger has any
-# real rows, so restoring a backup or entering real data is never overwritten.
-if [ "${SEED_DEMO_DATA:-true}" = "true" ]; then
-  ROWS="$(php -r '
-    require "vendor/autoload.php";
-    $app = require "bootstrap/app.php";
-    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-    echo App\Models\TransaksiKeuangan::count();
-  ')"
-  if [ "$ROWS" = "0" ]; then
-    echo "entrypoint: ledger is empty, running the demo seeder"
-    php artisan db:seed --force
-  else
-    echo "entrypoint: ledger already has $ROWS transactions, skipping the seeder"
-  fi
+# Seed once, never on every restart. The marker lives in the persistent volume,
+# so down/up cycles keep the data and the demo ledger is never replaced (the
+# finance seeder rewrites every transaction) or duplicated. Remove the marker
+# manually inside the container to deliberately seed again.
+SEED_MARKER=storage/app/.seeded
+if [ "${SEED_DEMO_DATA:-true}" = "true" ] && [ ! -f "$SEED_MARKER" ]; then
+  echo "entrypoint: running the demo seeder for the first time"
+  php artisan db:seed --force
+  printf '%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$SEED_MARKER"
+  echo "entrypoint: seeder done, marker written to $SEED_MARKER"
+else
+  echo "entrypoint: skipping the seeder (already seeded or SEED_DEMO_DATA=false)"
 fi
 
 # public/storage is a symlink created at runtime: the storage directory itself
@@ -58,6 +63,10 @@ php artisan storage:link --force
 
 echo "entrypoint: caching configuration, routes and views"
 php artisan optimize
+
+# Migrations and seeding run as root above; php-fpm runs as www-data and must
+# own the SQLite file (and its journal) plus the storage tree at runtime.
+chown -R www-data:www-data storage
 
 echo "entrypoint: ready"
 exec php-fpm

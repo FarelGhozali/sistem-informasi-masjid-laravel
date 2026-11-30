@@ -17,7 +17,9 @@ RUN npm run build
 
 FROM nginx:stable-alpine
 
-COPY docker/production/web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/production/web/nginx.conf /etc/nginx/templates/default.conf.template
+COPY docker/production/web/render-conf.sh /docker-entrypoint.d/40-render-conf.sh
+RUN chmod +x /docker-entrypoint.d/40-render-conf.sh
 COPY --from=frontend /app/dist /usr/share/nginx/html
 
 # Filament publishes its assets into Laravel's public directory. The web

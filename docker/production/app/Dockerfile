@@ -2,9 +2,9 @@ FROM php:8.5-fpm-bookworm
 
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends autoconf g++ make libicu-dev libpq-dev libzip-dev; \
-    docker-php-ext-install -j"$(nproc)" pdo_pgsql intl zip; \
-    apt-get purge -y autoconf g++ make libicu-dev libpq-dev libzip-dev; \
+    apt-get install -y --no-install-recommends autoconf g++ make libicu-dev libpq-dev libsqlite3-dev libzip-dev; \
+    docker-php-ext-install -j"$(nproc)" pdo_pgsql pdo_sqlite intl zip; \
+    apt-get purge -y autoconf g++ make libicu-dev libpq-dev libsqlite3-dev libzip-dev; \
     rm -rf /var/lib/apt/lists/*
 
 RUN { \
