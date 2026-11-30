@@ -3,8 +3,9 @@
 #   podman compose up -d --build
 #
 # Data (database SQLite, APP_KEY, penanda seeding, upload, log, cache) ada di
-# volume bernama `app-data` dan tetap ada setelah `podman compose down`.
-# Seeding hanya dijalankan sekali; penandanya ikut tersimpan di volume itu.
+# ./storage, tepat di samping file compose ini, dan tetap ada setelah
+# `podman compose down`. Seeding hanya dijalankan sekali; penandanya ikut
+# tersimpan di folder itu.
 name: masjid
 
 services:
@@ -31,7 +32,7 @@ services:
       MAIL_MAILER: log
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
     volumes:
-      - app-data:/var/www/html/storage
+      - ./storage:/var/www/html/storage
     restart: unless-stopped
 
   web:
@@ -44,11 +45,8 @@ services:
     ports:
       - "${WEB_PORT:-8080}:80"
     volumes:
-      # Hanya baca: nginx menyajikan poster hasil upload dari volume app.
-      - app-data:/var/www/html/storage:ro
+      # Hanya baca: nginx menyajikan poster hasil upload dari folder storage.
+      - ./storage:/var/www/html/storage:ro
     depends_on:
       - app
     restart: unless-stopped
-
-volumes:
-  app-data:

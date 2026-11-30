@@ -68,8 +68,12 @@ echo "entrypoint: caching configuration, routes and views"
 php artisan optimize
 
 # Migrations and seeding run as root above; php-fpm runs as www-data and must
-# own the SQLite file (and its journal) plus the storage tree at runtime.
-chown -R www-data:www-data storage
+# own the SQLite file (and its journal) plus the storage tree at runtime. With
+# a bind mount the host may already own these files and refuse chown, so treat
+# failures as a warning instead of aborting startup.
+if ! chown -R www-data:www-data storage 2>/dev/null; then
+  echo "entrypoint: warning: could not chown storage (bind mount owned by host)"
+fi
 
 echo "entrypoint: ready"
 exec php-fpm
